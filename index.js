@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import readline from 'node:readline'
 import { log, error } from 'node:console'
 import { Octokit } from 'octokit'
-import TelegramBot from 'node-telegram-bot-api'
+import { Bot } from 'node-telegram-bot-api'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import 'dotenv/config'
 
@@ -19,7 +19,7 @@ const {
 } = process.env
 
 const genAI = new GoogleGenerativeAI(GEMINI_API_KEY)
-const bot = new TelegramBot(TG_TOKEN, { polling: false })
+const bot = new Bot(TG_TOKEN)
 const octokit = new Octokit({
   auth: ENGLISH_OF_AVAIL_REPO_TOKEN,
 })
@@ -171,9 +171,9 @@ async function main(lineNum) {
     const message = formatMessage(line, cleanTranslation(translatedLine))
 
     try {
-      await bot.sendMessage(TG_CHAT_ID, message, {
-        allow_sending_without_reply: true,
-        reply_to_message_id: false,
+      await bot.api.sendMessage({
+        chat_id: TG_CHAT_ID,
+        text: message,
         protect_content: true,
         parse_mode: 'MarkdownV2',
       })
