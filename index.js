@@ -152,10 +152,10 @@ function escapeMarkdown(text) {
   return text.replace(/([_*\[\]()~`>#+=|{}.!\-\\])/g, '\\$1')
 }
 
-function formatMessage(boldText, hiddenText) {
+function formatMessage(boldText, hiddenText, progress) {
   const bold = `*${escapeMarkdown(capitalizeFirstLetter(boldText))}*`
   const hidden = `||${escapeMarkdown(capitalizeFirstLetter(hiddenText))}||`
-  return `${bold}\n\n${hidden}`
+  return `${bold}\n\n${hidden}\n\n${escapeMarkdown(progress.toLowerCase())}`
 }
 
 async function main(lineNum) {
@@ -173,7 +173,11 @@ async function main(lineNum) {
       `Translate this English word to Ukrainian. Return only the translation, without quotation marks or brackets: ${line}`,
     )
 
-    const message = formatMessage(line, cleanTranslation(translatedLine))
+    const message = formatMessage(
+      line,
+      cleanTranslation(translatedLine),
+      `${lineNum}/${totalWords} (${progress}%)`,
+    )
 
     try {
       await bot.api.sendMessage({

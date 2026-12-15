@@ -16,5 +16,5 @@
     "node-telegram-bot-api": "^2.5.0",
     "octokit": "^5.0.7"
   },
-  "packageManager": "pnpm@12.6.0"
+  "packageManager": "pnpm@12.29.0"
 }
