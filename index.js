@@ -144,6 +144,10 @@ function capitalizeFirstLetter(text) {
   return `${text?.[0].toUpperCase()}${text?.substring(1)}` ?? ''
 }
 
+function cleanTranslation(text) {
+  return text.trim().replace(/^\[(.*)\]$/s, '$1').trim()
+}
+
 function escapeMarkdown(text) {
   return text.replace(/([_*\[\]()~`>#+=|{}.!\-\\])/g, '\\$1')
 }
@@ -161,10 +165,10 @@ async function main(lineNum) {
     log(`\x1b[32mRead line ${lineNum}:\x1b[0m`, line)
 
     const translatedLine = await getAIText(
-      `Translate the following English word to Ukrainian. Please provide only the translated word or words (no extra text): [${line}]`,
+      `Translate this English word to Ukrainian. Return only the translation, without quotation marks or brackets: ${line}`,
     )
 
-    const message = formatMessage(line, translatedLine)
+    const message = formatMessage(line, cleanTranslation(translatedLine))
 
     try {
       await bot.sendMessage(TG_CHAT_ID, message, {
