@@ -1,3 +1,3 @@
 ## Learn English Words Effortlessly
 
-Master the most important English words with a unique, efficient methodology based on the NGSL 1.2 word list. This project is designed to help learners expand their vocabulary quickly and retain words effortlessly.
+This project sends an English word, its Ukrainian translation, and a representative emoji to Telegram. Words are selected in frequency order from the [Google 10,000 English USA list](https://github.com/first20hours/google-10000-english/blob/master/google-10000-english-usa.txt).
