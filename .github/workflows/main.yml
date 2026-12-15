@@ -8,9 +8,16 @@ on:
   schedule:
     - cron: '0 16 * * *' # Runs daily at 18:00 by Ukraine time
 
+concurrency:
+  group: english-word-srs
+  cancel-in-progress: false
+
 jobs:
   script:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
+    outputs:
+      new_word: ${{ steps.run-bot.outputs.new_word }}
     if: ${{ vars.IS_DISABLE_WORKFLOW != 'true' }}
     steps:
       - name: Checkout
@@ -30,24 +37,39 @@ jobs:
       - name: Install dependencies
         run: pnpm i
 
+      - name: Restore spaced repetition state
+        uses: actions/cache/restore@v4
+        with:
+          path: .srs-state.json
+          key: srs-state-${{ github.run_id }}
+          restore-keys: srs-state-
+
       - name: Show Server Location
         run: curl -s https://ipinfo.io
 
       - name: Run script with envs
+        id: run-bot
         run: pnpm start
         env:
           ENGLISH_OF_AVAIL_REPO_TOKEN: ${{ secrets.ENGLISH_OF_AVAIL_REPO_TOKEN }}
           OWNER: ${{ secrets.OWNER }}
           REPOSITORY: ${{ secrets.REPOSITORY}}
           LINE_NUMBER_VAR_NAME: ${{ secrets.LINE_NUMBER_VAR_NAME }}
-          DISABLE_WORKFLOW_VAR_NAME: ${{ secrets.DISABLE_WORKFLOW_VAR_NAME }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
 
+      - name: Save spaced repetition state
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: .srs-state.json
+          key: srs-state-${{ github.run_id }}
+
   increment-variable:
     needs: script
+    if: needs.script.outputs.new_word == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Fetch Current Line Number
