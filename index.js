@@ -48,14 +48,17 @@ async function getLineNumber() {
         },
       },
     )
-    const lineNum = res.data.value
-    if (lineNum < 1) {
+    const lineNum = parseInt(res.data.value, 10)
+    if (lineNum === 0) {
+      return 1
+    }
+    if (!Number.isInteger(lineNum) || lineNum < 1) {
       error(
         'Github variable `line number` must be 1 or more, upper and snake case.',
       )
       process.exit(1)
     }
-    return parseInt(lineNum, 10)
+    return lineNum
   } catch (err) {
     // if (
     //   err.response.data.message === 'Not Found' ||
@@ -145,27 +148,23 @@ function escapeMarkdown(text) {
   return text.replace(/([_*\[\]()~`>#+=|{}.!\-\\])/g, '\\$1')
 }
 
-function formatMessage(emoji, boldText, hiddenText) {
+function formatMessage(boldText, hiddenText) {
   const bold = `*${escapeMarkdown(capitalizeFirstLetter(boldText))}*`
   const hidden = `||${escapeMarkdown(capitalizeFirstLetter(hiddenText))}||`
-  return `${emoji}\n\n${bold}\n\n${hidden}`
+  return `${bold}\n\n${hidden}`
 }
 
 async function main(lineNum) {
-  const filePath = `${process.cwd()}/dictionary/NGSL_1.2/NGSL_1.2_alphabetized_description.txt`
+  const filePath = `${process.cwd()}/dictionary/google-10000-english-usa.txt`
 
   getLineByNumber(filePath, lineNum, async (line) => {
     log(`\x1b[32mRead line ${lineNum}:\x1b[0m`, line)
 
-    const emojiLine = await getAIText(
-      `Please provide only one emoji representing the word (no extra text): [${line}]
-      If there isn't a single, clear emoji representation, choose the closest or most relevant one. If there is no appropriate emoji, return [🤔].`,
-    )
     const translatedLine = await getAIText(
       `Translate the following English word to Ukrainian. Please provide only the translated word or words (no extra text): [${line}]`,
     )
 
-    const message = formatMessage(emojiLine, line, translatedLine)
+    const message = formatMessage(line, translatedLine)
 
     try {
       await bot.sendMessage(TG_CHAT_ID, message, {
