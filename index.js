@@ -160,9 +160,14 @@ function formatMessage(boldText, hiddenText) {
 
 async function main(lineNum) {
   const filePath = `${process.cwd()}/dictionary/google-10000-english-usa.txt`
+  const totalWords = fs
+    .readFileSync(filePath, 'utf8')
+    .trimEnd()
+    .split(/\r?\n/).length
 
   getLineByNumber(filePath, lineNum, async (line) => {
-    log(`\x1b[32mRead line ${lineNum}:\x1b[0m`, line)
+    const progress = ((lineNum / totalWords) * 100).toFixed(1)
+    log(`\x1b[32mProgress ${lineNum}/${totalWords} (${progress}%):\x1b[0m`, line)
 
     const translatedLine = await getAIText(
       `Translate this English word to Ukrainian. Return only the translation, without quotation marks or brackets: ${line}`,
