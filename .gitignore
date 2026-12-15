@@ -1,5 +1,6 @@
 # Node.js
 node_modules/
+.srs-state.json
 
 # macOS
 .DS_Store
