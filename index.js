@@ -145,17 +145,43 @@ function capitalizeFirstLetter(text) {
 }
 
 function cleanTranslation(text) {
-  return text.trim().replace(/^\[(.*)\]$/s, '$1').trim()
+  return text
+    .trim()
+    .replace(/^\[(.*)\]$/s, '$1')
+    .trim()
 }
 
 function escapeMarkdown(text) {
   return text.replace(/([_*\[\]()~`>#+=|{}.!\-\\])/g, '\\$1')
 }
 
-function formatMessage(boldText, hiddenText, progress) {
-  const bold = `*${escapeMarkdown(capitalizeFirstLetter(boldText))}*`
-  const hidden = `||${escapeMarkdown(capitalizeFirstLetter(hiddenText))}||`
-  return `${bold}\n\n${hidden}\n\n${escapeMarkdown(progress.toLowerCase())}`
+function progressBar(percent, size = 8) {
+  const filled = Math.round((percent / 100) * size)
+  return '▰'.repeat(filled) + '▱'.repeat(size - filled)
+}
+
+const isMonthStart = () =>
+  new Intl.DateTimeFormat('en-US', {
+    day: 'numeric',
+    timeZone: 'Europe/Kyiv',
+  }).format(new Date()) === '1'
+
+function formatMessage(word, translation, lineNum, totalWords) {
+  const percent = (lineNum / totalWords) * 100
+  const en = escapeMarkdown(capitalizeFirstLetter(word))
+  const uk = escapeMarkdown(capitalizeFirstLetter(translation))
+
+  const lines = [
+    `🇺🇸 *${en}*`,
+    `🇺🇦 ||${uk}||`,
+    `${progressBar(percent)}  _${escapeMarkdown(percent.toFixed(2))}%_`,
+  ]
+
+  if (isMonthStart()) {
+    lines.push(`\`${lineNum}/${totalWords}\``)
+  }
+
+  return lines.join('\n\n')
 }
 
 async function main(lineNum) {
@@ -167,7 +193,10 @@ async function main(lineNum) {
 
   getLineByNumber(filePath, lineNum, async (line) => {
     const progress = ((lineNum / totalWords) * 100).toFixed(1)
-    log(`\x1b[32mProgress ${lineNum}/${totalWords} (${progress}%):\x1b[0m`, line)
+    log(
+      `\x1b[32mProgress ${lineNum}/${totalWords} (${progress}%):\x1b[0m`,
+      line,
+    )
 
     const translatedLine = await getAIText(
       `Translate this English word to Ukrainian. Return only the translation, without quotation marks or brackets: ${line}`,
@@ -176,7 +205,8 @@ async function main(lineNum) {
     const message = formatMessage(
       line,
       cleanTranslation(translatedLine),
-      `${lineNum}/${totalWords} (${progress}%)`,
+      lineNum,
+      totalWords,
     )
 
     try {
