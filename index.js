@@ -155,33 +155,16 @@ function escapeMarkdown(text) {
   return text.replace(/([_*\[\]()~`>#+=|{}.!\-\\])/g, '\\$1')
 }
 
-function progressBar(percent, size = 8) {
-  const filled = Math.round((percent / 100) * size)
-  return '▰'.repeat(filled) + '▱'.repeat(size - filled)
-}
-
-const isMonthStart = () =>
-  new Intl.DateTimeFormat('en-US', {
-    day: 'numeric',
-    timeZone: 'Europe/Kyiv',
-  }).format(new Date()) === '1'
+const formatPercent = (p) => p.toFixed(2).replace(/\.?0+$/, '')
 
 function formatMessage(word, translation, lineNum, totalWords) {
-  const percent = (lineNum / totalWords) * 100
+  const percent = formatPercent((lineNum / totalWords) * 100)
   const en = escapeMarkdown(capitalizeFirstLetter(word))
   const uk = escapeMarkdown(capitalizeFirstLetter(translation))
 
-  const lines = [
-    `🇺🇸 *${en}*`,
-    `🇺🇦 ||${uk}||`,
-    `${progressBar(percent)}  _${escapeMarkdown(percent.toFixed(2))}%_`,
-  ]
+  const progress = `${lineNum}/${totalWords} · ${percent}%`
 
-  if (isMonthStart()) {
-    lines.push(`\`${lineNum}/${totalWords}\``)
-  }
-
-  return lines.join('\n\n')
+  return [`🇺🇸 *${en}*`, `🇺🇦 ||${uk}||`, `\`${progress}\``].join('\n\n')
 }
 
 async function main(lineNum) {
@@ -192,7 +175,7 @@ async function main(lineNum) {
     .split(/\r?\n/).length
 
   getLineByNumber(filePath, lineNum, async (line) => {
-    const progress = ((lineNum / totalWords) * 100).toFixed(1)
+    const progress = formatPercent((lineNum / totalWords) * 100)
     log(
       `\x1b[32mProgress ${lineNum}/${totalWords} (${progress}%):\x1b[0m`,
       line,
