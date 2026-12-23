@@ -6,7 +6,8 @@ on:
   #     - main
   workflow_dispatch:
   schedule:
-    - cron: '0 16 * * *' # Runs daily at 18:00 by Ukraine time
+    - cron: '0 4 * * *' # Runs at 06:00 by Ukraine time
+    - cron: '0 16 * * *' # Runs at 18:00 by Ukraine time
 
 jobs:
   script:
@@ -24,7 +25,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 22
           # cache: 'pnpm'
 
       - name: Install dependencies
