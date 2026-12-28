@@ -35,18 +35,43 @@ const AIModel = genAI.getGenerativeModel({
   // safetySettings,
 })
 
+function getErrorStatus(err) {
+  return (
+    err?.status ??
+    err?.statusCode ??
+    err?.response?.status ??
+    err?.response?.statusCode
+  )
+}
+
+async function retryOnceOn429(operation) {
+  try {
+    return await operation()
+  } catch (err) {
+    if (getErrorStatus(err) !== 429) {
+      throw err
+    }
+
+    log('Received status 429. Retrying once.')
+    await delay()
+    return operation()
+  }
+}
+
 async function getLineNumber() {
   try {
-    const res = await octokit.request(
-      'GET /repos/{owner}/{repo}/actions/variables/{variable}',
-      {
-        owner: OWNER,
-        repo: REPOSITORY,
-        variable: LINE_NUMBER_VAR_NAME,
-        headers: {
-          'X-GitHub-Api-Version': '2022-11-28',
+    const res = await retryOnceOn429(() =>
+      octokit.request(
+        'GET /repos/{owner}/{repo}/actions/variables/{variable}',
+        {
+          owner: OWNER,
+          repo: REPOSITORY,
+          variable: LINE_NUMBER_VAR_NAME,
+          headers: {
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
         },
-      },
+      ),
     )
     const lineNum = parseInt(res.data.value, 10)
     if (lineNum === 0) {
@@ -74,17 +99,19 @@ async function getLineNumber() {
 
 async function createDisableWorkflowVariable() {
   try {
-    await octokit.request(
-      'PATCH /repos/{owner}/{repo}/actions/variables/{variable}',
-      {
-        owner: OWNER,
-        repo: REPOSITORY,
-        variable: DISABLE_WORKFLOW_VAR_NAME,
-        value: 'true',
-        headers: {
-          'X-GitHub-Api-Version': '2022-11-28',
+    await retryOnceOn429(() =>
+      octokit.request(
+        'PATCH /repos/{owner}/{repo}/actions/variables/{variable}',
+        {
+          owner: OWNER,
+          repo: REPOSITORY,
+          variable: DISABLE_WORKFLOW_VAR_NAME,
+          value: 'true',
+          headers: {
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
         },
-      },
+      ),
     )
   } catch (err) {
     error(err)
@@ -132,7 +159,9 @@ const delay = (ms = 2000) => new Promise((resolve) => setTimeout(resolve, ms))
 async function getAIText(prompt) {
   await delay()
   try {
-    const content = await AIModel.generateContent(prompt)
+    const content = await retryOnceOn429(() =>
+      AIModel.generateContent(prompt),
+    )
     return content.response.text().trim()
   } catch (err) {
     error(err)
@@ -193,12 +222,14 @@ async function main(lineNum) {
     )
 
     try {
-      await bot.api.sendMessage({
-        chat_id: TG_CHAT_ID,
-        text: message,
-        protect_content: true,
-        parse_mode: 'MarkdownV2',
-      })
+      await retryOnceOn429(() =>
+        bot.api.sendMessage({
+          chat_id: TG_CHAT_ID,
+          text: message,
+          protect_content: true,
+          parse_mode: 'MarkdownV2',
+        }),
+      )
     } catch (err) {
       error(err)
       process.exit(1)
