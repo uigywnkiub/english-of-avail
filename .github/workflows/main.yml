@@ -6,8 +6,8 @@ on:
   #     - main
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * *'
-    - cron: '0 10 * * *'
+    - cron: '0 2 * * *' # Runs at 06:00 by Ukraine time
+    - cron: '0 18 * * *' # Runs at 18:00 by Ukraine time
 
 jobs:
   script:
