@@ -184,7 +184,7 @@ function escapeMarkdown(text) {
   return text.replace(/([_*\[\]()~`>#+=|{}.!\-\\])/g, '\\$1')
 }
 
-const formatPercent = (p) => p.toFixed(2).replace(/\.?0+$/, '')
+const formatPercent = (p) => p.toFixed(2)
 
 function formatMessage(word, translation, lineNum, totalWords) {
   const percent = formatPercent((lineNum / totalWords) * 100)
